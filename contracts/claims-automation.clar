@@ -185,3 +185,30 @@
     total-claims: (var-get claim-counter)
   })
 )
+
+;; Deactivate policy
+(define-public (deactivate-policy (policy-id uint))
+  (let
+    ((policy (unwrap! (map-get? policies { policy-id: policy-id }) ERR-POLICY-NOT-FOUND)))
+    (asserts! (is-eq tx-sender (get holder policy)) ERR-NOT-AUTHORIZED)
+    (map-set policies
+      { policy-id: policy-id }
+      (merge policy { active: false })
+    )
+    (ok true)
+  )
+)
+
+;; Remove oracle
+(define-public (remove-oracle (oracle principal))
+  (begin
+    (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED)
+    (map-set oracles { oracle: oracle } { authorized: false })
+    (ok true)
+  )
+)
+
+;; Check if oracle is authorized
+(define-read-only (is-oracle-authorized (oracle principal))
+  (default-to false (get authorized (map-get? oracles { oracle: oracle })))
+)
